@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AD Scroll Interaction</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+      background: #f5f5f5;
+      overflow-x: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    /* Mobile viewport container */
+    .mobile-viewport {
+      width: 375px;
+      height: 812px;
+      background: #fff;
+      position: relative;
+      overflow-y: scroll;
+      overflow-x: hidden;
+      box-shadow: 0 10px 50px rgba(0, 0, 0, 0.3);
+      border-radius: 20px;
+    }
+
+    /* Page container with extended height for scroll */
+    .page-container {
+      min-height: 100%;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Fixed header */
+    .header {
+      position: sticky;
+      top: 0;
+      left: 0;
+      width: 375px;
+      height: 88px;
+      z-index: 100;
+      background: #fff;
+    }
+
+    /* Fixed footer */
+    .footer {
+      position: sticky;
+      bottom: 0;
+      left: 0;
+      width: 375px;
+      height: 112px;
+      z-index: 100;
+      background: transparent;
+      margin-top: auto;
+    }
+
+    .footer img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Content area */
+    .content-area {
+      position: relative;
+      width: 375px;
+      flex: 1;
+      padding-bottom: 0;
+    }
+
+    /* Scrollable content wrapper */
+    .scroll-content {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* AD Container - this will become horizontal slider */
+    .ad-container {
+      position: relative;
+      width: 375px;
+      overflow: hidden;
+    }
+
+    .ad-panels {
+      display: flex;
+      width: 1125px; /* 375px * 3 panels */
+      transform: translateX(0);
+      transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .ad-panel {
+      width: 375px;
+      flex-shrink: 0;
+      background: #fff;
+    }
+
+    /* AD Card Styles */
+    .ad-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 0 16px;
+      background: #fff;
+    }
+
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .profile-img {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #ddd;
+    }
+
+    .profile-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #000;
+    }
+
+    .ad-content {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .ad-image {
+      width: 100%;
+      height: 343px;
+      border-radius: 10px 10px 0 0;
+      overflow: hidden;
+      display: block;
+      line-height: 0;
+    }
+
+    .ad-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ad-cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 16px;
+      height: 35px;
+      background: #308da9;
+      color: #fff;
+      margin-top: 0;
+    }
+
+    .cta-text {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.13px;
+    }
+
+    .cta-arrow {
+      width: 8px;
+      height: 16px;
+    }
+
+    .ad-details {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 8px 16px 16px;
+      border: 1px solid #efefef;
+      border-top: none;
+      border-radius: 0 0 10px 10px;
+      background: #fff;
+    }
+
+    /* Page indicator */
+    .page-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #d9d9d9;
+      transition: background 0.3s ease;
+    }
+
+    .dot.active {
+      background: #000;
+    }
+
+    /* Body text */
+    .body-text {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .text-content {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .text-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #111;
+      letter-spacing: -0.3px;
+      line-height: normal;
+    }
+
+    .text-description {
+      font-size: 15px;
+      font-weight: 400;
+      color: #111;
+      letter-spacing: -0.3px;
+      line-height: normal;
+    }
+
+    /* AD Label */
+    .ad-label {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      height: 18px;
+    }
+
+    .ad-badge {
+      width: 15px;
+      height: 15px;
+    }
+
+    .ad-text {
+      font-size: 13px;
+      color: #555;
+      line-height: 16px;
+    }
+
+    /* Other content sections */
+    .image-section {
+      width: 375px;
+      flex-shrink: 0;
+    }
+
+    .image-section img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Scroll progress indicator (optional, for debugging) */
+    .scroll-debug {
+      position: fixed;
+      top: 50%;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.8);
+      color: #fff;
+      padding: 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      z-index: 1000;
+      display: none; /* Set to block for debugging */
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-viewport">
+    <div class="page-container">
+    <!-- Fixed Header -->
+    <div class="header">
+      <img src="https://www.figma.com/api/mcp/asset/9764322d-5d78-4d14-9ef6-25171f95a3d1" alt="Header" style="width: 100%; height: 100%; object-fit: cover;">
+    </div>
+
+    <!-- Content Area -->
+    <div class="content-area">
+      <div class="scroll-content">
+        <!-- Test Image 1 -->
+        <div class="image-section">
+          <img src="https://www.figma.com/api/mcp/asset/2820e164-a2c8-4e8c-86b0-96f844347785" alt="Test 1" style="height: 310px; object-fit: cover;">
+        </div>
+
+        <!-- Big Visual Unit 1 -->
+        <div class="image-section">
+          <img src="https://www.figma.com/api/mcp/asset/c3ef53d3-3c48-4d9b-a840-a11ec7744027" alt="Big Visual">
+        </div>
+
+        <!-- AD Section with horizontal scroll panels -->
+        <div class="ad-container">
+          <div class="ad-panels">
+            <!-- AD Panel 1 -->
+            <div class="ad-panel" data-panel="1">
+              <div class="ad-card">
+                <div class="profile">
+                  <div class="profile-img">
+                    <img src="https://www.figma.com/api/mcp/asset/6ad0ada6-a9e5-45e2-955f-411f29af3f13" alt="Profile" style="width: 100%; height: 100%; border-radius: 50%;">
+                  </div>
+                  <div class="profile-name">ON japan</div>
+                </div>
+
+                <div class="ad-content">
+                  <div class="ad-image">
+                    <img src="https://www.figma.com/api/mcp/asset/f3dc0ada-2446-4546-b0d9-adc7b35354b7" alt="AD Image 1">
+                  </div>
+
+                  <div class="ad-cta">
+                    <span class="cta-text">Learn more</span>
+                    <div class="cta-arrow">
+                      <img src="https://www.figma.com/api/mcp/asset/f3ad2620-8946-416a-8bf5-6d7770f9599b" alt="Arrow" style="width: 100%; height: 100%;">
+                    </div>
+                  </div>
+
+                  <div class="ad-details">
+                    <div class="page-indicator">
+                      <div class="dot active"></div>
+                      <div class="dot"></div>
+                      <div class="dot"></div>
+                      <div class="dot"></div>
+                      <div class="dot"></div>
+                    </div>
+
+                    <div class="body-text">
+                      <div class="text-content">
+                        <div class="text-title">Effortless comfort? Luxurious looks?</div>
+                        <div class="text-description">Introducing the Nike 24.7 Collection, tailored for all-day comfort.</div>
+                      </div>
+
+                      <div class="ad-label">
+                        <div class="ad-badge">
+                          <img src="https://www.figma.com/api/mcp/asset/e444b043-9636-49b7-94bf-5b22164e83eb" alt="AD Badge" style="width: 100%; height: 100%;">
+                        </div>
+                        <span class="ad-text">AD</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- AD Panel 2 -->
+            <div class="ad-panel" data-panel="2">
+              <div class="ad-card">
+                <div class="profile">
+                  <div class="profile-img">
+                    <img src="https://www.figma.com/api/mcp/asset/3e361084-d4ce-4322-b0b6-75cb1329d7a3" alt="Profile" style="width: 100%; height: 100%; border-radius: 50%;">
+                  </div>
+                  <div class="profile-name">ON japan</div>
+                </div>
+
+                <div class="ad-content">
+                  <div class="ad-image">
+                    <img src="https://www.figma.com/api/mcp/asset/624f488a-6738-42f3-a60f-d6ddaa41efc4" alt="AD Image 2">
+                  </div>
+
+                  <div class="ad-cta" style="background: #3b4964;">
+                    <span class="cta-text">Learn more</span>
+                    <div class="cta-arrow">
+                      <img src="https://www.figma.com/api/mcp/asset/d84d235d-17b9-4a19-b394-72f086253d51" alt="Arrow" style="width: 100%; height: 100%;">
+                    </div>
+                  </div>
+
+                  <div class="ad-details">
+                    <div class="page-indicator">
+                      <div class="dot"></div>
+                      <div class="dot active"></div>
+                      <div class="dot"></div>
+                      <div class="dot"></div>
+                      <div class="dot"></div>
+                    </div>
+
+                    <div class="body-text">
+                      <div class="text-content">
+                        <div class="text-title">Effortless comfort? Luxurious looks?</div>
+                        <div class="text-description">Introducing the Nike 24.7 Collection, tailored for all-day comfort.</div>
+                      </div>
+
+                      <div class="ad-label">
+                        <div class="ad-badge">
+                          <img src="https://www.figma.com/api/mcp/asset/26790b16-a6e8-45e5-acbb-d0a21226b512" alt="AD Badge" style="width: 100%; height: 100%;">
+                        </div>
+                        <span class="ad-text">AD</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- AD Panel 3 -->
+            <div class="ad-panel" data-panel="3">
+              <div class="ad-card">
+                <div class="profile">
+                  <div class="profile-img">
+                    <img src="https://www.figma.com/api/mcp/asset/e35abeac-7cc2-4c0e-878b-a1b3244dd73a" alt="Profile" style="width: 100%; height: 100%; border-radius: 50%;">
+                  </div>
+                  <div class="profile-name">ON japan</div>
+                </div>
+
+                <div class="ad-content">
+                  <div class="ad-image">
+                    <img src="https://www.figma.com/api/mcp/asset/8fee9053-eb98-463e-a05e-78fd3f874acd" alt="AD Image 3">
+                  </div>
+
+                  <div class="ad-cta" style="background: #003658;">
+                    <span class="cta-text">Learn more</span>
+                    <div class="cta-arrow">
+                      <img src="https://www.figma.com/api/mcp/asset/417558a8-da0f-40c9-9b5f-a3e1c483559e" alt="Arrow" style="width: 100%; height: 100%;">
+                    </div>
+                  </div>
+
+                  <div class="ad-details">
+                    <div class="page-indicator">
+                      <div class="dot"></div>
+                      <div class="dot"></div>
+                      <div class="dot active"></div>
+                      <div class="dot"></div>
+                      <div class="dot"></div>
+                    </div>
+
+                    <div class="body-text">
+                      <div class="text-content">
+                        <div class="text-title">Effortless comfort? Luxurious looks?</div>
+                        <div class="text-description">Introducing the Nike 24.7 Collection, tailored for all-day comfort.</div>
+                      </div>
+
+                      <div class="ad-label">
+                        <div class="ad-badge">
+                          <img src="https://www.figma.com/api/mcp/asset/e26048a7-1ad5-4936-b53f-a00a1737a002" alt="AD Badge" style="width: 100%; height: 100%;">
+                        </div>
+                        <span class="ad-text">AD</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Image PF 16_9 1 -->
+        <div class="image-section">
+          <img src="https://www.figma.com/api/mcp/asset/7c82799b-b414-4ab1-8cf0-9ee3763c29ab" alt="Image PF">
+        </div>
+      </div>
+    </div>
+
+    <!-- Fixed Footer -->
+    <div class="footer">
+      <img src="https://www.figma.com/api/mcp/asset/df848b5b-373d-4819-a30a-174125498e8b" alt="Footer">
+    </div>
+
+    <!-- Debug indicator (optional) -->
+    <div class="scroll-debug">
+      <div>Scroll: <span id="scroll-value">0</span>%</div>
+      <div>Panel: <span id="panel-value">1</span></div>
+    </div>
+  </div>
+  </div>
+
+  <script>
+    // Scroll-based horizontal panel transition
+    const adPanels = document.querySelector('.ad-panels');
+    const scrollContent = document.querySelector('.scroll-content');
+    const pageContainer = document.querySelector('.page-container');
+    const mobileViewport = document.querySelector('.mobile-viewport');
+
+    let currentPanel = 0;
+    let isTransitioning = false;
+
+    // Scroll thresholds for panel transitions
+    const PANEL_TRANSITION_START = 0.3; // Start at 30% scroll
+    const PANEL_TRANSITION_END = 0.7;   // End at 70% scroll
+
+    function updatePanelBasedOnScroll() {
+      const scrollTop = mobileViewport.scrollTop;
+      const scrollHeight = pageContainer.offsetHeight - mobileViewport.offsetHeight;
+      const scrollProgress = scrollTop / scrollHeight;
+
+      // Update debug display (if enabled)
+      // document.getElementById('scroll-value').textContent = Math.round(scrollProgress * 100);
+
+      // Determine which panel should be shown based on scroll progress
+      // 스크롤을 더 많이 내려야 패널이 전환되도록 조정
+      let targetPanel = 0;
+
+      if (scrollProgress >= 0.50 && scrollProgress < 0.70) {
+        targetPanel = 1; // Show panel 2 (50% 스크롤 시작)
+      } else if (scrollProgress >= 0.70) {
+        targetPanel = 2; // Show panel 3 (70% 스크롤 시작)
+      }
+
+      // Update panel if changed
+      if (targetPanel !== currentPanel && !isTransitioning) {
+        isTransitioning = true;
+        currentPanel = targetPanel;
+
+        // Animate to new panel
+        const translateX = -currentPanel * 375;
+        adPanels.style.transform = `translateX(${translateX}px)`;
+
+        // Update debug display (if enabled)
+        // document.getElementById('panel-value').textContent = currentPanel + 1;
+
+        // Reset transition flag after animation
+        setTimeout(() => {
+          isTransitioning = false;
+        }, 800);
+      }
+    }
+
+    // Throttle scroll events for performance
+    let scrollTimeout;
+    mobileViewport.addEventListener('scroll', () => {
+      if (scrollTimeout) {
+        clearTimeout(scrollTimeout);
+      }
+      scrollTimeout = setTimeout(updatePanelBasedOnScroll, 10);
+    });
+
+    // Initial setup
+    updatePanelBasedOnScroll();
+  </script>
+</body>
+</html>
